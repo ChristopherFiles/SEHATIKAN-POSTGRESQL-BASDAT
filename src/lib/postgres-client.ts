@@ -14,6 +14,7 @@ class QueryBuilder implements PromiseLike<{ data: any; error: any }> {
   maybeSingle() { (this.state as any).single = "maybe"; return this; }
   single() { (this.state as any).single = true; return this; }
   insert(payload: unknown) { this.state.action = "insert"; this.state.payload = payload; return this; }
+  upsert(payload: unknown) { this.state.action = "upsert"; this.state.payload = payload; return this; }
   update(payload: unknown) { this.state.action = "update"; this.state.payload = payload; return this; }
   delete() { this.state.action = "delete"; return this; }
   then<TResult1 = { data: any; error: any }, TResult2 = never>(onfulfilled?: ((value: { data: any; error: any }) => TResult1 | PromiseLike<TResult1>) | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | null) {

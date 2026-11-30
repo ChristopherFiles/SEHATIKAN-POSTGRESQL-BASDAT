@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppNav from "@/components/AppNav";
+import { getPostgres } from "@/lib/database";
 
 type Pond = { id: string; name: string; type: "Kolam Hias" | "Akuarium" };
 type FishSpecies = { id: string; name: string; scientific: string; position: string };
@@ -30,6 +31,7 @@ export default function FishSelection() {
   const router = useRouter();
   const [ponds, setPonds] = useState<Pond[]>(initialPonds);
   const [species, setSpecies] = useState<FishSpecies | null>(null);
+  const [availableSpecies, setAvailableSpecies] = useState<FishSpecies[]>(speciesList);
   const [search, setSearch] = useState("");
   const [customSpecies, setCustomSpecies] = useState("");
   const [nickname, setNickname] = useState("");
@@ -56,7 +58,18 @@ export default function FishSelection() {
     }
   }, []);
 
-  const filteredSpecies = useMemo(() => speciesList.filter((item) => `${item.name} ${item.scientific}`.toLowerCase().includes(search.trim().toLowerCase())), [search]);
+  useEffect(() => {
+    let active = true;
+    void getPostgres().from("fish_species").select("id,name,scientific_name").then(({ data, error: dbError }: { data: any[] | null; error: any }) => {
+      if (!active || dbError || !data?.length) return;
+      const rows = data.map((item) => ({ id: String(item.id), name: String(item.name).replace(/^Ikan\s+/i, ""), scientific: String(item.scientific_name || "Spesies ikan"), position: "52% 43%" }));
+      const merged = [...speciesList, ...rows].filter((item, index, all) => all.findIndex((candidate) => candidate.name.toLowerCase() === item.name.toLowerCase()) === index);
+      setAvailableSpecies(merged);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const filteredSpecies = useMemo(() => availableSpecies.filter((item) => `${item.name} ${item.scientific}`.toLowerCase().includes(search.trim().toLowerCase())), [availableSpecies, search]);
 
   function openDetails(item: FishSpecies) {
     setSpecies(item);
@@ -134,10 +147,12 @@ export default function FishSelection() {
         </button>)}
       </div>
       {!filteredSpecies.length && <p className="fish-picker-empty">Jenis ikan tidak ditemukan.</p>}
-      <footer className="fish-picker-footer">
-        <button className="primary" type="button" disabled>Lanjut Pilih Metode Konsultasi</button>
-        <small>Pilih ikan dan wadah untuk melanjutkan.</small>
-      </footer>
+      {!species && (
+        <footer className="fish-picker-footer">
+          <button className="primary" type="button" disabled>Lanjut Pilih Metode Konsultasi</button>
+          <small>Pilih ikan dan wadah untuk melanjutkan.</small>
+        </footer>
+      )}
     </main>
 
     {species && <div className="fish-sheet-overlay" onClick={closeDetails}>

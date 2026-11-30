@@ -57,11 +57,13 @@ export default function PaymentPage() {
   const [comment, setComment] = useState("");
   const [tip, setTip] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("bank_transfer");
+  const [ewalletProvider, setEwalletProvider] = useState("DANA");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [qrisUrl, setQrisUrl] = useState("");
 
   const load = useCallback(async () => {
     const db = getPostgres();
@@ -79,13 +81,15 @@ export default function PaymentPage() {
     if (consultation.user_id !== user.id) throw new Error("Tagihan ini bukan milik akun Anda.");
     setSession(consultation as Consultation);
 
-    const [expertResult, paymentResult, reviewResult] = await Promise.all([
+    const [expertResult, paymentResult, reviewResult, walletResult] = await Promise.all([
       db.from("expert_profiles").select("full_name,specialty,consultation_fee").eq("user_id", consultation.expert_user_id).maybeSingle(),
       db.from("payments").select("id,payment_kind,amount,tip_amount,status,invoice_number,created_at,paid_at,checkout_url,payment_method").eq("consultation_id", id).order("created_at", { ascending: false }),
       db.from("expert_reviews").select("rating,comment,tip_amount").eq("consultation_id", id).maybeSingle(),
+      db.from("wallets").select("qris_path").eq("user_id", consultation.expert_user_id).maybeSingle(),
     ]);
     if (paymentResult.error) throw paymentResult.error;
     setExpert(expertResult.data as Expert | null);
+    if (walletResult.data?.qris_path) { const { data: signed } = await db.storage.from("wallet-qris").createSignedUrl(walletResult.data.qris_path, 3600); setQrisUrl(signed?.signedUrl || ""); }
     setPayments((paymentResult.data || []) as Payment[]);
     if (reviewResult.data) {
       setReview(reviewResult.data as Review);
@@ -118,6 +122,15 @@ export default function PaymentPage() {
     setError("");
     try {
       const db = getPostgres();
+      if (mode === "consultation" && paymentMethod === "ewallet") {
+        const { data: userData } = await db.auth.getUser();
+        if (!userData.user || !session) throw new Error("Sesi login berakhir.");
+        const { error: paymentError } = await db.from("payments").insert({ consultation_id: id, payer_user_id: userData.user.id, amount: fee, payment_method: `E-Wallet - ${ewalletProvider}` }).select("id").single();
+        if (paymentError) throw paymentError;
+        await load();
+        setPaymentSuccess(true);
+        return;
+      }
       const token = (await db.auth.getSession()).data.session?.access_token;
       if (!token) throw new Error("Sesi login berakhir.");
       const response = await fetch("/api/payments/midtrans/create", {
@@ -210,12 +223,16 @@ export default function PaymentPage() {
                 <span><strong>{method.label}</strong><small>{method.description}</small></span><i aria-hidden="true"/>
               </label>)}
             </div>
+            {paymentMethod === "ewallet" && <div className="ewallet-provider-options" role="radiogroup" aria-label="Pilih e-wallet">
+              {['DANA','GoPay','OVO','ShopeePay'].map((provider) => <label key={provider} className={`payment-method-option${ewalletProvider === provider ? " selected" : ""}`}><input type="radio" name="ewalletProvider" checked={ewalletProvider === provider} onChange={() => setEwalletProvider(provider)} disabled={busy}/><span><strong>{provider}</strong><small>Konfirmasi otomatis dalam mode lokal PostgreSQL</small></span><i aria-hidden="true"/></label>)}
+            </div>}
           </section>
           <section className="payment-status-card">
             <strong>Belum dibayar</strong>
             <p>Selesaikan pembayaran terlebih dahulu. Ruang chat ahli belum dapat diakses.</p>
             <small>Akses chat dibuka setelah pembayaran berhasil dikonfirmasi.</small>
           </section>
+          {qrisUrl && session.payment_status !== "paid" && <section className="payment-qris-card"><h2>QRIS Pembayaran Ahli</h2><p>Pindai QRIS berikut untuk menyelesaikan pembayaran sesi.</p><img src={qrisUrl} alt="QRIS pembayaran ahli"/><small>Setelah membayar, kembali ke halaman ini dan tunggu status diperbarui.</small></section>}
         </>}
         <section className="payment-breakdown-card">
           <h2>Rincian Pembayaran</h2>

@@ -91,6 +91,55 @@ CREATE TABLE Pesan (
     lampiran VARCHAR(255)
 );
 
+-- Metadata aplikasi untuk alur web yang tidak tercakup di tabel inti.
+-- Aman dijalankan ulang pada database lokal maupun Neon.
+CREATE TABLE IF NOT EXISTS App_Konsultasi_Meta (
+    id_konsultasi VARCHAR(10) PRIMARY KEY REFERENCES Konsultasi(id_konsultasi) ON DELETE CASCADE,
+    id_pengguna VARCHAR(10) NOT NULL REFERENCES Pengguna(id_pengguna),
+    keluhan TEXT NOT NULL DEFAULT '',
+    waktu_mulai VARCHAR(100),
+    jumlah_terdampak INTEGER,
+    jadwal_label VARCHAR(150),
+    waktu_pembayaran VARCHAR(20) NOT NULL DEFAULT 'before',
+    status_pembayaran VARCHAR(30) NOT NULL DEFAULT 'unpaid',
+    biaya BIGINT NOT NULL DEFAULT 0,
+    ringkasan_akhir TEXT,
+    permintaan_pembayaran BOOLEAN NOT NULL DEFAULT FALSE,
+    diperbarui_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS Bot_Percakapan (
+    id_percakapan VARCHAR(40) PRIMARY KEY,
+    id_pengguna VARCHAR(10) NOT NULL REFERENCES Pengguna(id_pengguna) ON DELETE CASCADE,
+    judul VARCHAR(150) NOT NULL,
+    dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    diperbarui_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS Bot_Pesan (
+    id_pesan VARCHAR(40) PRIMARY KEY,
+    id_percakapan VARCHAR(40) NOT NULL REFERENCES Bot_Percakapan(id_percakapan) ON DELETE CASCADE,
+    id_pengguna VARCHAR(10) NOT NULL REFERENCES Pengguna(id_pengguna),
+    peran VARCHAR(20) NOT NULL,
+    isi_pesan TEXT NOT NULL,
+    lampiran_path VARCHAR(255),
+    lampiran_nama VARCHAR(255),
+    dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS App_Wallet (
+    id_wallet VARCHAR(40) PRIMARY KEY,
+    id_pengguna VARCHAR(10) NOT NULL UNIQUE REFERENCES Pengguna(id_pengguna) ON DELETE CASCADE,
+    penyedia VARCHAR(30) NOT NULL,
+    nomor_akun VARCHAR(80) NOT NULL,
+    nama_pemilik VARCHAR(100) NOT NULL,
+    qris_path VARCHAR(255),
+    status VARCHAR(20) NOT NULL DEFAULT 'aktif',
+    dibuat_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    diperbarui_pada TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE App_Wallet ADD COLUMN IF NOT EXISTS qris_path VARCHAR(255);
+
 -- DUMMY DATA
 
 INSERT INTO Pengguna VALUES

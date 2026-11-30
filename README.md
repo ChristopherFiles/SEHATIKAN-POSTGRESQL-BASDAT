@@ -1,34 +1,22 @@
-# SehatiKan
+# SehatiKan PostgreSQL + Neon
 
-Web awal SehatiKan menggunakan Next.js App Router, TypeScript, dan Supabase Auth dengan PostgreSQL.
+Project ini adalah versi terpisah SehatiKan yang memakai PostgreSQL/Neon sebagai database utama. Project original tidak diubah.
 
-## Menjalankan di komputer lokal
+## Local
 
-1. Instal Node.js versi LTS 20.9 atau lebih baru.
+1. Isi `.env.local` dengan `DATABASE_URL` PostgreSQL lokal atau `NEON_DATABASE_URL`.
 2. Jalankan `npm install`.
-3. Buat project Supabase, lalu salin `.env.example` menjadi `.env.local`.
-4. Isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` dari pengaturan API project Supabase. Gunakan publishable key; jangan masukkan secret/service-role key ke aplikasi web.
-5. Pastikan project yang dibuka di dashboard memiliki Project URL yang sama persis dengan `NEXT_PUBLIC_SUPABASE_URL` pada `.env.local`. Untuk setup database sekaligus, jalankan `supabase/SETUP_SEHATIKAN.sql` melalui Supabase SQL Editor. File ini menjalankan migrasi 001–010 dan aman dijalankan ulang.
-6. Pada Supabase Auth, atur Site URL ke alamat aplikasi lokal dan tambahkan `/reset-password` ke daftar Redirect URLs. Untuk alur lupa kata sandi menggunakan kode OTP, buka **Authentication → Email Templates → Reset Password** dan pastikan template menampilkan `{{ .Token }}` sebagai kode yang dapat dimasukkan pengguna. Link pemulihan bawaan tetap dapat digunakan melalui halaman `/reset-password`.
-7. Jalankan `npm run dev`, lalu buka alamat localhost yang ditampilkan.
+3. Jalankan `npm run dev`.
+4. Buka [http://localhost:3001](http://localhost:3001).
 
-Form masuk, pendaftaran email, dan pemulihan kata sandi memakai Supabase Auth. Migrasi 005 membuat profil direktori ahli, migrasi 008 menambahkan pilihan waktu pembayaran dan penutupan sesi, migrasi 009 memperbaiki relasi komentar serta membatasi penerima notifikasi, dan migrasi 010 memperbaiki tabel penyakit serta mengizinkan ahli mengajukan artikel untuk moderasi admin. Artikel hanya tampil untuk semua peran setelah diterbitkan admin. Akun ahli baru berstatus menunggu verifikasi dan baru dapat menerima booking setelah pemeriksaan administrator. Migrasi 004 menyediakan chat antar pengguna dan ahli melalui Supabase Realtime. Jika project sudah memakai skema lama, jalankan `supabase/SETUP_SEHATIKAN.sql` lagi atau terapkan migrasi yang belum diterapkan secara berurutan; jangan memasukkan secret/service-role key ke aplikasi.
+## Vercel + Neon
 
-Untuk memverifikasi ahli setelah memeriksa kualifikasinya, administrator dapat menjalankan perintah berikut di SQL Editor (ganti email akun ahli):
+Tambahkan environment variable `NEON_DATABASE_URL` pada Vercel untuk Environment Production, Preview, dan Development. Gunakan connection string Neon dengan SSL. Aplikasi otomatis memprioritaskan `NEON_DATABASE_URL` lalu memakai `DATABASE_URL` sebagai fallback.
 
-```sql
-update public.expert_profiles e
-set is_verified = true, updated_at = now()
-from auth.users u
-where u.id = e.user_id and lower(u.email) = lower('email-ahli@example.com');
-```
+## Database
 
-## Menjalankan Bot AI lokal tanpa biaya API
+Schema dan seed data tersedia di [`database/db_sehatikan.sql`](database/db_sehatikan.sql). Import file tersebut ke database Neon atau PostgreSQL lokal sebelum login.
 
-Untuk pengembangan di Windows, setelah llama.cpp tersedia, jalankan server lokal dari PowerShell (perintah ini cocok dengan binary terpasang di komputer pengembang):
+## AI lokal
 
-```powershell
-& "$env:LOCALAPPDATA\SehatiKan\llama.cpp\b12242\llama-server.exe" -m "$env:LOCALAPPDATA\SehatiKan\models\Qwen3-VL-2B\Qwen3VL-2B-Instruct-Q4_K_M.gguf" --mmproj "$env:LOCALAPPDATA\SehatiKan\models\Qwen3-VL-2B\mmproj-Qwen3VL-2B-Instruct-Q8_0.gguf" --host 127.0.0.1 --port 9931 --no-webui -c 4096 --no-mmproj-offload
-```
-
-Tunggu sampai model selesai diunduh dan status server siap. Model vision mengunduh bobot model dan image projector pertama kali (sekitar 1,6 GB). Biarkan terminal ini tetap terbuka. Di terminal kedua, jalankan aplikasi dengan `npm run dev`, lalu buka halaman **Konsultasi Bot AI**. Chat dan percakapan tersimpan di Supabase; foto privat disimpan di bucket Supabase dan dikirim ke model lokal untuk dianalisis. Komputer harus menyala selama AI dipakai; tidak perlu VPS atau API berbayar untuk pengembangan lokal. Model memerlukan RAM dan CPU, dan jawabannya bisa keliru.
+AI memakai Ollama melalui `OLLAMA_URL` dan tetap hanya berjalan ketika Ollama aktif di komputer lokal.

@@ -29,6 +29,23 @@ export async function POST(request: NextRequest) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 110_000);
   try {
+    let ollamaModel = process.env.OLLAMA_MODEL || "qwen2.5vl:3b";
+    if (!useLlamaCpp) {
+      const tagsResponse = await fetch(`${ollamaBase}/api/tags`, { signal: controller.signal });
+      if (tagsResponse.ok) {
+        const tags = await tagsResponse.json();
+        const modelRows = Array.isArray(tags.models) ? tags.models.filter((item: { name?: string }) => item?.name) as Array<{ name: string; capabilities?: string[] }> : [];
+        const models = modelRows.map(item => item.name);
+        if (!models.length) return NextResponse.json({ error: "Belum ada model Ollama. Jalankan: ollama pull qwen2.5vl:3b" }, { status: 503 });
+        const configuredRow = modelRows.find(model => model.name === ollamaModel);
+        const configuredSupportsVision = configuredRow?.capabilities?.includes("vision") || /qwen.*vl|llava|gemma3|minicpm.*v|moondream/i.test(ollamaModel);
+        const visionRow = modelRows.find(model => model.capabilities?.includes("vision") || /qwen.*vl|llava|gemma3|minicpm.*v|moondream/i.test(model.name));
+        if (body.image && !configuredSupportsVision && !visionRow) {
+          return NextResponse.json({ error: "Model AI lokal saat ini hanya mendukung chat teks. Foto dapat dianalisis setelah model vision seperti qwen2.5vl selesai terpasang." }, { status: 422 });
+        }
+        ollamaModel = body.image ? (configuredSupportsVision ? ollamaModel : visionRow?.name || models[0]) : configuredRow?.name || models[0];
+      }
+    }
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -46,12 +63,14 @@ export async function POST(request: NextRequest) {
         chat_template_kwargs: { enable_thinking: false },
         stream: false,
       } : {
-        model: process.env.OLLAMA_MODEL || "qwen2.5vl:3b",
+        model: ollamaModel,
         messages: [
           { role: "system", content: "Kamu adalah asisten informasi awal SehatiKan untuk perawatan ikan. Jawab dalam Bahasa Indonesia dengan ramah, jelas, dan praktis. Jika pengguna melampirkan foto, amati hanya ciri yang benar-benar terlihat dan jelaskan keterbatasannya; jangan menyatakan diagnosis pasti. Jangan meresepkan obat atau dosis. Beri langkah observasi dan perawatan umum yang aman, serta sarankan konsultasi ahli bila kondisi memburuk." },
           ...latestWithImage,
         ],
         options: { temperature: 0.35, num_predict: 500 },
+        // Laptop target hanya memiliki RAM terbatas; unload model setelah respons.
+        keep_alive: 0,
         stream: false,
       }),
     });

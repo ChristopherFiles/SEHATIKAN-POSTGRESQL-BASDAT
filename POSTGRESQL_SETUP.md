@@ -1,6 +1,6 @@
 # SehatiKan — PostgreSQL version
 
-Project ini adalah salinan terpisah dari versi Supabase. Project lama di folder `Downloads/sehatikan-main` tidak diubah.
+Project ini adalah salinan PostgreSQL/Neon yang terpisah. Project lama di folder `Downloads/sehatikan-main` tidak diubah.
 
 ## 1. Konfigurasi PostgreSQL lokal
 
@@ -26,8 +26,11 @@ Salin `.env.example` menjadi `.env.local`, lalu sesuaikan:
 
 ```env
 DATABASE_URL=postgresql://postgres:PASSWORD@localhost:5433/sehatikan
+NEON_DATABASE_URL=
 PGSSL=false
 ```
+
+Di Vercel, isi `NEON_DATABASE_URL` dengan connection string dari Neon. Aplikasi akan memprioritaskan `NEON_DATABASE_URL`; `DATABASE_URL` tetap dipakai sebagai fallback lokal.
 
 ## 3. Jalankan aplikasi
 

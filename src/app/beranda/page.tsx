@@ -61,7 +61,7 @@ export default function Beranda() {
     return () => { active = false; };
   }, [router]);
 
-  return <><AppNav active="beranda" showBottomNav={false} showMobileNotification={false}/><main className="dashboard-page">
+  return <><AppNav active="beranda" showBottomNav showMobileNotification/><main className="dashboard-page">
     <header className="dashboard-header">
       <span className="dashboard-brand"><img src="/assets/fish-mascot.png" alt="" /><strong>Sehati<span>Kan</span></strong></span>
     </header>

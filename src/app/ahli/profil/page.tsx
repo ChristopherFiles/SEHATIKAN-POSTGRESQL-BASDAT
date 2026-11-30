@@ -8,6 +8,7 @@ const menu = [
   ["data-akun", "▣", "Data Akun", "Kelola informasi akun dan identitas ahli"],
   ["data-ikan", "▥", "Data Ikan", "Dokumentasi ikan yang pernah ditangani"],
   ["pembayaran", "▤", "Riwayat Pembayaran", "Lihat transaksi layanan konsultasi"],
+  ["wallet", "◈", "Wallet", "Daftarkan wallet untuk pencairan layanan"],
   ["konsultasi", "◉", "Riwayat Konsultasi", "Buka kasus yang pernah ditangani"],
   ["pengaturan", "⚙", "Pengaturan Akun", "Keamanan dan preferensi akun"],
   ["bantuan", "?", "Bantuan", "Panduan penggunaan portal ahli"],

@@ -6,14 +6,15 @@ declare global {
 }
 
 function sslEnabled() {
-  return process.env.PGSSL === "true" || process.env.PGSSLMODE === "require";
+  return Boolean(process.env.NEON_DATABASE_URL) || process.env.PGSSL === "true" || process.env.PGSSLMODE === "require";
 }
 
 export function getPostgresPool() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL belum dikonfigurasi.");
+  const connectionString = process.env.NEON_DATABASE_URL || process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("NEON_DATABASE_URL/DATABASE_URL belum dikonfigurasi.");
   if (!global.sehatikanPostgresPool) {
     global.sehatikanPostgresPool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString,
       ssl: sslEnabled() ? { rejectUnauthorized: false } : undefined,
       max: Number(process.env.PGPOOL_MAX || 10),
     });
