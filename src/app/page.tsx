@@ -81,7 +81,7 @@ export default function Home() {
             full_name: email.split("@")[0],
             user_type: role === "expert" ? "expert" : "beginner",
           } } });
-      if (result.error) throw result.error;
+      if (result.error) throw new Error(result.error.message || result.error);
       if (view === "login") {
         const isExpert = result.data.user?.user_metadata?.user_type === "expert";
         if ((role === "expert") !== isExpert) {
@@ -98,7 +98,8 @@ export default function Home() {
       }
       setNotice({ text: "Akun berhasil dibuat. Periksa email untuk konfirmasi sebelum masuk.", kind: "success" });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Terjadi kesalahan. Coba lagi.";
+      const raw = error as { message?: string } | string | null;
+      const message = raw?.message || (typeof raw === "string" ? raw : "Terjadi kesalahan. Coba lagi.");
       setNotice({ text: message === "Failed to fetch" ? "Tidak dapat terhubung ke PostgreSQL. Periksa URL project dan publishable key di .env.local." : message, kind: "error" });
     } finally {
       setBusy(false);
