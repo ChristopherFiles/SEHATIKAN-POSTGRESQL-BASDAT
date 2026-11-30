@@ -98,8 +98,8 @@ export default function Home() {
       }
       setNotice({ text: "Akun berhasil dibuat. Periksa email untuk konfirmasi sebelum masuk.", kind: "success" });
     } catch (error) {
-      const raw = error as { message?: string } | string | null;
-      const message = raw?.message || (typeof raw === "string" ? raw : "Terjadi kesalahan. Coba lagi.");
+      const raw = error as { message?: string } | string | null | undefined;
+      const message = (raw as { message?: string })?.message || (typeof raw === "string" ? raw : "Terjadi kesalahan. Coba lagi.");
       setNotice({ text: message === "Failed to fetch" ? "Tidak dapat terhubung ke PostgreSQL. Periksa URL project dan publishable key di .env.local." : message, kind: "error" });
     } finally {
       setBusy(false);
