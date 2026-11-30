@@ -7,7 +7,8 @@ function sessionResponse(user: any) { const response=NextResponse.json({user}); 
 
 export async function GET(request: NextRequest) { try{return NextResponse.json({user:await current(request)});}catch{return NextResponse.json({user:null,error:"Database PostgreSQL belum terhubung."},{status:503});} }
 export async function POST(request: NextRequest) {
-  const body=await request.json();
+  let body: any;
+  try { body=await request.json(); } catch { return NextResponse.json({error:"Format permintaan tidak valid."},{status:400}); }
   try {
     if(body.action==="register") {
       const email=String(body.email||"").trim().toLowerCase(); const password=String(body.password||""); if(!email||password.length<8)return NextResponse.json({error:"Email dan kata sandi minimal 8 karakter wajib diisi."},{status:400});
